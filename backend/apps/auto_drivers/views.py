@@ -19,7 +19,10 @@ class AutoDriverListView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        queryset = AutoDriver.objects.filter(is_verified=True, is_active=True).order_by('full_name')
+        queryset = AutoDriver.objects.filter(
+            is_verified=True,
+            is_active=True,
+        ).order_by('full_name', 'pk')
 
         search = self.request.query_params.get('search', '').strip()
         if search:
@@ -70,4 +73,6 @@ class MyAutoDriverSuggestionsView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        return AutoDriver.objects.filter(created_by=self.request.user).order_by('-created_at')
+        return AutoDriver.objects.filter(
+            created_by=self.request.user,
+        ).order_by('-created_at', '-pk')

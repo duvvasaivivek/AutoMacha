@@ -41,7 +41,7 @@ class SavedDestinationListCreateView(generics.ListCreateAPIView):
         return (
             SavedDestination.objects.filter(user=self.request.user)
             .select_related('destination')
-            .order_by('-created_at')
+            .order_by('-created_at', '-pk')
         )
 
     def perform_create(self, serializer):
