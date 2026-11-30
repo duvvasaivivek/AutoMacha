@@ -17,7 +17,7 @@ class DestinationListView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        return Destination.objects.filter(is_active=True).order_by('name')
+        return Destination.objects.filter(is_active=True).order_by('name', 'pk')
 
     def list(self, request, *args, **kwargs):
         def _fetch():
