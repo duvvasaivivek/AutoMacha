@@ -93,7 +93,7 @@ class RideHistoryViewSet(mixins.RetrieveModelMixin,
                 queryset = queryset.filter(departure_time__lte=parsed_to)
 
         # 5. Search query (Destination, Partner Name, Pickup Location)
-        search_query = self.request.query_params.get('search')
+        search_query = self.request.query_params.get('search', '').strip()
         if search_query:
             queryset = queryset.filter(
                 Q(destination__icontains=search_query) |
@@ -106,7 +106,7 @@ class RideHistoryViewSet(mixins.RetrieveModelMixin,
         # 6. Ordering (default newest first: -departure_time)
         ordering_param = self.request.query_params.get('ordering', '-departure_time')
         if ordering_param in ['departure_time', '-departure_time', 'created_at', '-created_at']:
-            queryset = queryset.order_by(ordering_param)
+            queryset = queryset.order_by(ordering_param, 'pk' if not ordering_param.startswith('-') else '-pk')
         else:
             queryset = queryset.order_by('-departure_time')
 

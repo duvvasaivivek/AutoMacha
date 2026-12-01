@@ -15,7 +15,11 @@ class NotificationListView(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        return Notification.objects.filter(user=self.request.user).select_related('sender').order_by('-created_at')
+        return (
+            Notification.objects.filter(user=self.request.user)
+            .select_related('sender')
+            .order_by('-created_at', '-pk')
+        )
 
 
 class NotificationUnreadCountView(views.APIView):
