@@ -16,7 +16,7 @@ export function formatCurrency(
 ): string {
   if (amount === null || amount === undefined || amount === '') return fallback;
   const num = typeof amount === 'string' ? parseFloat(amount) : amount;
-  if (isNaN(num)) return fallback;
+  if (!Number.isFinite(num)) return fallback;
   return `₹${num.toLocaleString('en-IN')}`;
 }
 
@@ -30,7 +30,7 @@ export function formatCurrency(
 export function formatDistance(km: number | string | null | undefined): string {
   if (km === null || km === undefined || km === '') return '-';
   const num = typeof km === 'string' ? parseFloat(km) : km;
-  if (isNaN(num)) return '-';
+  if (!Number.isFinite(num) || num < 0) return '-';
 
   if (num < 1) {
     const meters = Math.round(num * 1000);

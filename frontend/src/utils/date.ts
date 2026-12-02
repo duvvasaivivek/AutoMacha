@@ -106,10 +106,10 @@ export function formatRelativeTime(isoString: string): string {
         return `in ${mins}m`;
       }
       if (futureSeconds < 86400) {
-        const hours = Math.round(futureSeconds / 3600);
+        const hours = Math.floor(futureSeconds / 3600);
         return `in ${hours}h`;
       }
-      const days = Math.round(futureSeconds / 86400);
+      const days = Math.floor(futureSeconds / 86400);
       return `in ${days}d`;
     }
 
