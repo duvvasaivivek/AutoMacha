@@ -24,7 +24,7 @@ export function useNotifications() {
       setNotifications(list);
       setUnreadCount(countData.count);
     } catch {
-      setError('Failed to load notifications.');
+      setError('Failed to load notifications. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -37,10 +37,15 @@ export function useNotifications() {
   const handleMarkAsRead = async (id: number) => {
     try {
       await markAsRead(id);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
-      );
-      setUnreadCount((prev) => Math.max(0, prev - 1));
+      setNotifications((prev) => {
+        const notification = prev.find((item) => item.id === id);
+        if (!notification || notification.is_read) return prev;
+
+        setUnreadCount((count) => Math.max(0, count - 1));
+        return prev.map((item) =>
+          item.id === id ? { ...item, is_read: true } : item
+        );
+      });
     } catch (err) {
       console.error('Failed to mark notification as read:', err);
     }
