@@ -33,6 +33,8 @@ export const usePushNotifications = () => {
             setSubscription(sub);
           }
         });
+      }).catch((err: unknown) => {
+        console.error('Failed to check push subscription:', err);
       });
     }
   }, []);
@@ -70,9 +72,9 @@ export const usePushNotifications = () => {
       setIsSubscribed(true);
       setSubscription(sub);
       
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to subscribe:', err);
-      setError(err.message || 'Failed to subscribe to push notifications');
+      setError(err instanceof Error ? err.message : 'Failed to subscribe to push notifications');
     }
   };
 
@@ -87,9 +89,9 @@ export const usePushNotifications = () => {
         setIsSubscribed(false);
         setSubscription(null);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to unsubscribe:', err);
-      setError(err.message || 'Failed to unsubscribe');
+      setError(err instanceof Error ? err.message : 'Failed to unsubscribe');
     }
   };
 
