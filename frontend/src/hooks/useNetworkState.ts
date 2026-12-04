@@ -18,6 +18,7 @@ export function useNetworkState(): NetworkState {
     const handleOnline = () => {
       setIsOnline(true);
       if (wasOfflineRef.current) {
+        if (timeoutId) clearTimeout(timeoutId);
         setJustReconnected(true);
         timeoutId = setTimeout(() => {
           setJustReconnected(false);
@@ -29,6 +30,8 @@ export function useNetworkState(): NetworkState {
     const handleOffline = () => {
       setIsOnline(false);
       wasOfflineRef.current = true;
+      if (timeoutId) clearTimeout(timeoutId);
+      timeoutId = undefined;
       setJustReconnected(false);
     };
 

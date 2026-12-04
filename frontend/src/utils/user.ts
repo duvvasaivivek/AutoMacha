@@ -16,7 +16,7 @@ export function getUserInitials(
   username?: string | null,
   fallback = 'U'
 ): string {
-  const name = fullName?.trim();
+  const name = fullName?.trim().replace(/\s+/g, ' ');
   if (name && name.length > 0) {
     const parts = name.split(/\s+/).filter(Boolean);
     if (parts.length >= 2) {
@@ -46,7 +46,7 @@ export function formatUserDisplayName(
   username?: string | null
 ): string {
   if (fullName && fullName.trim().length > 0) {
-    return fullName.trim();
+    return fullName.trim().replace(/\s+/g, ' ');
   }
   if (username && username.trim().length > 0) {
     return `@${username.trim()}`;
