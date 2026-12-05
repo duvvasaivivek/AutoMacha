@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
 from django.db.models import Q
+from django.conf import settings
 
 User = get_user_model()
 
@@ -39,3 +40,10 @@ class MultiFieldModelBackend(ModelBackend):
         if user and user.check_password(password) and self.user_can_authenticate(user):
             return user
         return None
+
+    def user_can_authenticate(self, user):
+        if not super().user_can_authenticate(user):
+            return False
+        return not settings.REQUIRE_VERIFIED_ACCOUNTS or user.is_staff or (
+            user.verification_status == User.VerificationStatusChoices.VERIFIED
+        )

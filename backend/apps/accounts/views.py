@@ -1,4 +1,5 @@
 import logging
+from django.db import transaction
 from rest_framework import status, views
 from rest_framework.generics import CreateAPIView, RetrieveAPIView, RetrieveUpdateAPIView
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
@@ -62,20 +63,21 @@ class UserProfileView(RetrieveUpdateAPIView):
         
         # Check if profile_picture removal is explicitly requested (e.g. clear_picture=true or profile_picture='')
         data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
-        if data.get('clear_picture') == 'true' or data.get('profile_picture') in ['', 'null', None]:
-            if instance.profile_picture:
-                instance.profile_picture.delete(save=False)
-                instance.profile_picture = None
-                instance.save()
-            if 'profile_picture' in data and not isinstance(data['profile_picture'], (bytes, bytearray)):
-                data.pop('profile_picture', None)
-        elif 'profile_picture' in request.FILES and instance.profile_picture:
-            # Clean up old profile picture when replacing with a newly uploaded file
-            instance.profile_picture.delete(save=False)
+        old_picture = instance.profile_picture
+        old_name = old_picture.name if old_picture else None
+        clear_picture = data.get('clear_picture') == 'true' or (
+            'profile_picture' in data and data.get('profile_picture') in ['', 'null', None]
+        )
+        if clear_picture:
+            data['profile_picture'] = None
 
         serializer = self.get_serializer(instance, data=data, partial=partial)
         serializer.is_valid(raise_exception=True)
-        self.perform_update(serializer)
+        with transaction.atomic():
+            self.perform_update(serializer)
+            if old_name and old_name != instance.profile_picture.name:
+                storage = old_picture.storage
+                transaction.on_commit(lambda: storage.delete(old_name))
 
         if getattr(instance, '_prefetched_objects_cache', None):
             instance._prefetched_objects_cache = {}
@@ -100,6 +102,8 @@ class UserLogoutView(views.APIView):
 
         try:
             token = RefreshToken(refresh_token)
+            if str(token.get('user_id')) != str(request.user.pk):
+                return Response({"detail": "Refresh token does not belong to this user."}, status=status.HTTP_400_BAD_REQUEST)
             token.blacklist()
             auth_logger.info("User Logout Success | User ID: %d | Username: %s", request.user.id, request.user.username)
             return Response({"message": "Successfully logged out."}, status=status.HTTP_200_OK)

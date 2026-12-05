@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 from datetime import timedelta
 from pathlib import Path
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -246,10 +247,15 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = Path(env('MEDIA_ROOT', default=str(BASE_DIR / 'media')))
+CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
+WEBSOCKET_ENABLED = env.bool('WEBSOCKET_ENABLED', default=DEBUG)
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -293,8 +299,8 @@ REST_FRAMEWORK = {
 # Custom Authentication Backends (Allows login with Username, Roll Number, or Institute Email)
 AUTHENTICATION_BACKENDS = [
     'apps.accounts.authentication.MultiFieldModelBackend',
-    'django.contrib.auth.backends.ModelBackend',
 ]
+REQUIRE_VERIFIED_ACCOUNTS = env.bool('REQUIRE_VERIFIED_ACCOUNTS', default=not DEBUG)
 
 
 # SimpleJWT Configuration
@@ -447,6 +453,15 @@ REDIS_URL = env('REDIS_URL', default='redis://127.0.0.1:6379/0')
 CELERY_BROKER_URL = env('CELERY_BROKER_URL', default=REDIS_URL)
 CELERY_RESULT_BACKEND = env('CELERY_RESULT_BACKEND', default=REDIS_URL)
 CELERY_TASK_ALWAYS_EAGER = env.bool('CELERY_TASK_ALWAYS_EAGER', default=not env.bool('USE_REDIS_CACHE', default=False))
+if not DEBUG:
+    if len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5 or SECRET_KEY.startswith('django-insecure-'):
+        raise ImproperlyConfigured('Production requires a strong SECRET_KEY of at least 50 characters.')
+    if not ALLOWED_HOSTS or '*' in ALLOWED_HOSTS:
+        raise ImproperlyConfigured('Production requires explicit ALLOWED_HOSTS.')
+    if not env.bool('USE_REDIS_CACHE', default=False) or not env('REDIS_URL', default=''):
+        raise ImproperlyConfigured('Production requires USE_REDIS_CACHE=True and REDIS_URL.')
+    if CELERY_TASK_ALWAYS_EAGER:
+        raise ImproperlyConfigured('Production requires CELERY_TASK_ALWAYS_EAGER=False and a Celery worker.')
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'

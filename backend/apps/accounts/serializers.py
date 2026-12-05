@@ -4,6 +4,8 @@ import uuid
 from PIL import Image
 from django.conf import settings
 from django.utils import timezone
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from .models import User
 
@@ -53,7 +55,16 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         if 'institute_email' in validated_data and 'email' not in validated_data:
             validated_data['email'] = validated_data['institute_email']
+        validated_data['verification_status'] = User.VerificationStatusChoices.PENDING
         return User.objects.create_user(**validated_data)
+
+    def validate(self, attrs):
+        user = User(**{key: value for key, value in attrs.items() if key != 'password'})
+        try:
+            validate_password(attrs['password'], user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'password': exc.messages})
+        return attrs
 
 
 class CurrentUserSerializer(serializers.ModelSerializer):
@@ -84,7 +95,7 @@ class CurrentUserSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_is_email_verified(self, obj):
-        return bool(obj.institute_email)
+        return obj.verification_status == User.VerificationStatusChoices.VERIFIED
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
@@ -138,7 +149,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
         )
 
     def get_is_email_verified(self, obj):
-        return bool(obj.institute_email)
+        return obj.verification_status == User.VerificationStatusChoices.VERIFIED
 
     def get_account_age_days(self, obj):
         if not obj.date_joined:
