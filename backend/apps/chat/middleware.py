@@ -17,7 +17,7 @@ def get_user_from_token(token_str):
     try:
         validated_token = AccessToken(token_str)
         user_id = validated_token['user_id']
-        return User.objects.get(id=user_id)
+        return User.objects.get(id=user_id, is_active=True)
     except (InvalidToken, TokenError, User.DoesNotExist, KeyError):
         return AnonymousUser()
 

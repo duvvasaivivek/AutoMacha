@@ -56,13 +56,18 @@ class ChatConsumer(AsyncWebsocketConsumer):
             )
         metrics_registry.websocket_disconnect()
 
-    async def receive(self, text_data):
+    async def receive(self, text_data=None, bytes_data=None):
         metrics_registry.record_websocket_message_received()
+        if not isinstance(text_data, str) or len(text_data) > 12000:
+            await self.close(code=1009)
+            return
         try:
             data = json.loads(text_data)
         except (json.JSONDecodeError, TypeError):
             return
 
+        if not isinstance(data, dict):
+            return
         event_type = data.get('type')
 
         # 1. Heartbeat Ping / Pong
@@ -77,8 +82,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
         # 2. Chat Message Broadcast
         if event_type == 'chat_message':
             try:
-                message_text = data.get('message', '').strip()
+                message_text = data.get('message', '')
+                if not isinstance(message_text, str):
+                    return
+                message_text = message_text.strip()
                 iv_str = data.get('iv')
+                if iv_str is not None and (not isinstance(iv_str, str) or len(iv_str) > 64):
+                    return
                 if not message_text:
                     return
 

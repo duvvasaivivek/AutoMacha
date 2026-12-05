@@ -15,14 +15,24 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 django_asgi_app = get_asgi_application()
 
 from channels.routing import ProtocolTypeRouter, URLRouter
+from channels.security.websocket import OriginValidator
+from django.conf import settings
 from apps.chat.middleware import JWTAuthMiddleware
 from apps.chat.routing import websocket_urlpatterns
 
-application = ProtocolTypeRouter({
+protocols = {
     "http": django_asgi_app,
-    "websocket": JWTAuthMiddleware(
-        URLRouter(
-            websocket_urlpatterns
-        )
-    ),
-})
+}
+if settings.WEBSOCKET_ENABLED:
+    protocols["websocket"] = OriginValidator(
+        JWTAuthMiddleware(URLRouter(websocket_urlpatterns)),
+        settings.CORS_ALLOWED_ORIGINS,
+    )
+else:
+    async def reject_websocket(scope, receive, send):
+        await receive()
+        await send({"type": "websocket.close", "code": 1013})
+
+    protocols["websocket"] = reject_websocket
+
+application = ProtocolTypeRouter(protocols)

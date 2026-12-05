@@ -76,6 +76,28 @@ class WebSocketRealtimeTestCase(TransactionTestCase):
 
         await communicator.disconnect()
 
+    async def test_malformed_frames_do_not_break_connection(self):
+        communicator = WebsocketCommunicator(ChatConsumer.as_asgi(), '/ws/chat/1/')
+        communicator.scope['url_route'] = {'kwargs': {'ride_request_id': str(self.travel_request.id)}}
+        communicator.scope['user'] = self.student1
+        connected, _ = await communicator.connect()
+        self.assertTrue(connected)
+        await communicator.send_json_to([])
+        await communicator.send_json_to({'type': 'chat_message', 'message': 42})
+        await communicator.send_json_to({'type': 'ping'})
+        self.assertEqual((await communicator.receive_json_from())['type'], 'pong')
+        await communicator.disconnect()
+
+    async def test_oversized_frames_are_closed(self):
+        communicator = WebsocketCommunicator(ChatConsumer.as_asgi(), '/ws/chat/1/')
+        communicator.scope['url_route'] = {'kwargs': {'ride_request_id': str(self.travel_request.id)}}
+        communicator.scope['user'] = self.student1
+        connected, _ = await communicator.connect()
+        self.assertTrue(connected)
+        await communicator.send_to(text_data='x' * 12001)
+        self.assertEqual((await communicator.receive_output())['code'], 1009)
+        await communicator.disconnect()
+
     async def test_websocket_connect_unauthorized_outsider_rejected(self):
         """Verify non-participant receives code 4003 and connection is rejected."""
         application = ChatConsumer.as_asgi()
