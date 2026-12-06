@@ -37,15 +37,11 @@ export function useNotifications() {
   const handleMarkAsRead = async (id: number) => {
     try {
       await markAsRead(id);
-      setNotifications((prev) => {
-        const notification = prev.find((item) => item.id === id);
-        if (!notification || notification.is_read) return prev;
-
-        setUnreadCount((count) => Math.max(0, count - 1));
-        return prev.map((item) =>
+      setNotifications((prev) => prev.map((item) =>
           item.id === id ? { ...item, is_read: true } : item
-        );
-      });
+      ));
+      const countData = await getUnreadCount();
+      setUnreadCount(countData.count);
     } catch (err) {
       console.error('Failed to mark notification as read:', err);
     }

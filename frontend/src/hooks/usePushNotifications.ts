@@ -27,7 +27,7 @@ export const usePushNotifications = () => {
       setIsSupported(true);
       // Check existing subscription
       navigator.serviceWorker.ready.then((reg) => {
-        reg.pushManager.getSubscription().then((sub) => {
+        return reg.pushManager.getSubscription().then((sub) => {
           if (sub) {
             setIsSubscribed(true);
             setSubscription(sub);

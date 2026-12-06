@@ -19,7 +19,7 @@ api.interceptors.request.use(
     const isPublicEndpoint =
       config.url?.includes('/accounts/token/') ||
       config.url?.includes('/accounts/register/') ||
-      config.url?.includes('/destinations/');
+      config.url === '/destinations/';
     if (token && config.headers && !isPublicEndpoint) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -61,6 +61,7 @@ api.interceptors.response.use(
         return new Promise((resolve, reject) => {
           failedQueue.push({
             resolve: (token: string) => {
+              originalRequest._retry = true;
               originalRequest.headers.Authorization = `Bearer ${token}`;
               resolve(api(originalRequest));
             },
@@ -83,7 +84,7 @@ api.interceptors.response.use(
       try {
         const response = await axios.post(`${API_BASE_URL}/accounts/token/refresh/`, {
           refresh: refreshToken,
-        });
+        }, { timeout: appConfig.REQUEST_TIMEOUT_MS });
 
         const newAccess = response.data.access;
         const newRefresh = response.data.refresh || refreshToken;
