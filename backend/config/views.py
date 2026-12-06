@@ -1,8 +1,13 @@
 import time
+import logging
+from uuid import uuid4
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.decorators import throttle_classes
+
+logger = logging.getLogger('apps.health')
 
 
 @api_view(['GET'])
@@ -26,6 +31,7 @@ def api_root(request):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+@throttle_classes([])
 def health_check(request):
     """
     Full Production Health Check diagnostic endpoint.
@@ -55,8 +61,9 @@ def health_check(request):
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1;")
         health_status["components"]["database"] = "ok"
-    except Exception as exc:
-        health_status["components"]["database"] = f"error: {str(exc)}"
+    except Exception:
+        logger.exception('Database health check failed')
+        health_status["components"]["database"] = "error"
         is_healthy = False
 
     # 2. Redis Check
@@ -67,8 +74,11 @@ def health_check(request):
             health_status["components"]["redis"] = "ok"
         else:
             health_status["components"]["redis"] = "degraded"
-    except Exception as exc:
-        health_status["components"]["redis"] = f"error: {str(exc)}"
+            is_healthy = False
+    except Exception:
+        logger.exception('Cache health check failed')
+        health_status["components"]["redis"] = "error"
+        is_healthy = False
 
     # 3. Disk Space Check
     try:
@@ -88,6 +98,7 @@ def health_check(request):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+@throttle_classes([])
 def health_check_liveness(request):
     """
     Liveness probe for Kubernetes / Container Orchestrators.
@@ -97,6 +108,7 @@ def health_check_liveness(request):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+@throttle_classes([])
 def health_check_readiness(request):
     """
     Readiness probe verifying DB & Redis connectivity.
@@ -107,12 +119,17 @@ def health_check_readiness(request):
     try:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1;")
-        cache.set("_readiness_test", "1", timeout=5)
+        key = f'_readiness:{uuid4().hex}'
+        cache.set(key, '1', timeout=5)
+        if cache.get(key) != '1':
+            raise RuntimeError('Cache round trip failed')
+        cache.delete(key)
         return Response({"status": "ready"}, status=status.HTTP_200_OK)
-    except Exception as exc:
+    except Exception:
+        logger.exception('Readiness check failed')
         return Response({
             "status": "not_ready",
-            "error": str(exc)
+            "error": "Required service unavailable"
         }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 

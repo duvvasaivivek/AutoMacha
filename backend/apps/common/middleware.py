@@ -131,6 +131,8 @@ class SecurityHeadersMiddleware:
         response = self.get_response(request)
 
         # Enforce OWASP Security Headers
+        if request.path.startswith('/api/'):
+            response['Cache-Control'] = 'no-store, private'
         response.headers.setdefault('X-Content-Type-Options', 'nosniff')
         response.headers.setdefault('X-Frame-Options', 'DENY')
         response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')

@@ -2,7 +2,7 @@
 import { clientsClaim } from 'workbox-core';
 import { precacheAndRoute, createHandlerBoundToURL } from 'workbox-precaching';
 import { registerRoute, NavigationRoute } from 'workbox-routing';
-import { NetworkFirst, StaleWhileRevalidate, CacheFirst } from 'workbox-strategies';
+import { NetworkOnly, StaleWhileRevalidate, CacheFirst } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 
@@ -20,22 +20,13 @@ precacheAndRoute(self.__WB_MANIFEST);
 // ROUTING STRATEGIES
 // ---------------------------------------------------------
 
-// 1. API Requests -> Network First
-// We want fresh data for API calls, but fallback to cache if offline.
+// Never persist account-specific API data in shared browser caches.
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.delete('automacha-api-cache'));
+});
 registerRoute(
   ({ url }) => url.pathname.startsWith('/api/'),
-  new NetworkFirst({
-    cacheName: 'automacha-api-cache',
-    plugins: [
-      new CacheableResponsePlugin({
-        statuses: [0, 200],
-      }),
-      new ExpirationPlugin({
-        maxEntries: 50,
-        maxAgeSeconds: 24 * 60 * 60, // 24 hours
-      }),
-    ],
-  })
+  new NetworkOnly()
 );
 
 // 2. Static Assets (Images, Icons) -> Cache First
