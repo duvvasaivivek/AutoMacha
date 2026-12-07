@@ -1,7 +1,7 @@
 # render.yaml — Render Blueprint for AutoMacha
 # Covers: Backend (Django/Daphne), Celery Worker, PostgreSQL
-# NOTE: Create Redis manually on Render Dashboard, then paste the connection string
-#       into REDIS_URL, CELERY_BROKER_URL, CELERY_RESULT_BACKEND env vars.
+# Paid production resources: review costs before applying.
+# WebSockets remain disabled until chat key exchange is replaced.
 
 services:
   # ── Backend API (Django + Daphne ASGI for HTTP + WebSockets) ──
@@ -9,21 +9,32 @@ services:
     name: automacha-backend
     runtime: python
     region: singapore
-    plan: free
+    plan: starter
     rootDir: backend
-    buildCommand: ./build.sh
+    buildCommand: bash build.sh
+    preDeployCommand: python manage.py check --deploy --fail-level WARNING && python manage.py migrate --noinput
+    healthCheckPath: /health/ready/
     startCommand: daphne -b 0.0.0.0 -p $PORT config.asgi:application
-    envVars:
+    envVars: &production-env
       - key: PYTHON_VERSION
-        value: "3.10.12"
+        value: "3.12.8"
       - key: SECRET_KEY
-        generateValue: true
+        sync: false # Set the same strong secret on web, worker, and scheduler.
       - key: DEBUG
         value: "False"
       - key: ALLOWED_HOSTS
         sync: false
       - key: CORS_ALLOWED_ORIGINS
         sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: WEBSOCKET_ENABLED
+        value: "False"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: automacha-redis
+          property: connectionString
       - key: DB_NAME
         fromDatabase:
           name: automacha-db
@@ -45,13 +56,40 @@ services:
           name: automacha-db
           property: port
       - key: USE_REDIS_CACHE
-        value: "False"
-      - key: CELERY_TASK_ALWAYS_EAGER
         value: "True"
+      - key: CELERY_TASK_ALWAYS_EAGER
+        value: "False"
+
+  - type: keyvalue
+    name: automacha-redis
+    region: singapore
+    plan: starter
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+
+  - type: worker
+    name: automacha-worker
+    runtime: python
+    region: singapore
+    plan: starter
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: celery -A config worker --loglevel=info --concurrency=2
+    envVars: *production-env
+
+  - type: worker
+    name: automacha-beat
+    runtime: python
+    region: singapore
+    plan: starter
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: celery -A config beat --loglevel=info --schedule=/tmp/celerybeat-schedule
+    envVars: *production-env
 
 databases:
   - name: automacha-db
-    plan: free
+    plan: basic-256mb
     region: singapore
     databaseName: automacha
     user: automacha

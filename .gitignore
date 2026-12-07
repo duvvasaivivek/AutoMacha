@@ -43,3 +43,9 @@ Thumbs.db
 
 # Security
 *.pem
+
+# Runtime output
+backend/logs/
+backend/media/
+backend/staticfiles/
+*-tests.log
