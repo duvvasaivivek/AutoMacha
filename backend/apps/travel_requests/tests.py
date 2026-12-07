@@ -63,8 +63,8 @@ class TravelRequestTests(APITestCase):
 
         res = self.client.get("/api/travel-requests/")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(res.data), 1)
-        self.assertEqual(res.data[0]['id'], req2.id)
+        self.assertEqual(len(res.data['results']), 1)
+        self.assertEqual(res.data['results'][0]['id'], req2.id)
 
     def test_cancel_travel_request(self):
         travel_time = timezone.now() + timedelta(days=1)
@@ -179,7 +179,7 @@ class TravelRequestConcurrencyTests(APITestCase):
         }
 
         # Mock get_or_create_chat_room to raise DatabaseError
-        with patch('apps.chat.services.get_or_create_chat_room', side_effect=DatabaseError("Simulated DB Crash")):
+        with patch('apps.travel_requests.views.get_or_create_chat_room', side_effect=DatabaseError("Simulated DB Crash")):
             res = self.client.post(f"/api/travel-requests/{self.travel_request.id}/respond-share/", payload)
             self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
             self.assertIn("A database error occurred", res.data['detail'])

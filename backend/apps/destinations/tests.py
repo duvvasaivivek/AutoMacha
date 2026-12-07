@@ -23,10 +23,9 @@ class DestinationTests(APITestCase):
             roll_number="124CS0222",
         )
 
-        self.dest_active_1 = Destination.objects.create(
+        self.dest_active_1, _ = Destination.objects.update_or_create(
             name="Kurnool Railway Station",
-            description="Main railway junction",
-            is_active=True,
+            defaults={'description': 'Main railway junction', 'is_active': True},
         )
         self.dest_active_2 = Destination.objects.create(
             name="RTC Bus Stand",

@@ -156,7 +156,7 @@ class ChatAPITestCase(TestCase):
         self.client.force_authenticate(user=self.user1)
         response = self.client.get('/api/chat/rooms/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        room_data = response.data[0]
+        self.assertEqual(len(response.data['results']), 1)
+        room_data = response.data['results'][0]
         self.assertEqual(room_data['ride_request'], self.req.id)
         self.assertEqual(room_data['unread_count'], 1)
