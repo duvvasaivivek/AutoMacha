@@ -87,6 +87,14 @@ Institute email verification (`@iiitk.ac.in`), JWT auth with token rotation, OTP
 | PostgreSQL Database | **Render** (Free tier) | [`render.yaml`](render.yaml) |
 | Frontend PWA | **Vercel** | [`frontend/vercel.json`](frontend/vercel.json) |
 
+The Render Blueprint creates one `automacha-secrets` environment group with a generated
+`SECRET_KEY` and links it to the backend, worker, and beat services. For an existing
+deployment, remove any service-level `SECRET_KEY` from all three services in the
+Render dashboard after syncing the updated Blueprint. Service-level values override a
+linked group, and Render preserves existing variables when a Blueprint changes. Then
+redeploy. Do not put the secret value in `render.yaml` or `.env` in
+version control.
+
 ---
 
 ## 📁 Project Structure

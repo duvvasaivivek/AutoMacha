@@ -10,6 +10,8 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import base64
+import binascii
 from datetime import timedelta
 from pathlib import Path
 import environ
@@ -454,8 +456,21 @@ CELERY_BROKER_URL = env('CELERY_BROKER_URL', default=REDIS_URL)
 CELERY_RESULT_BACKEND = env('CELERY_RESULT_BACKEND', default=REDIS_URL)
 CELERY_TASK_ALWAYS_EAGER = env.bool('CELERY_TASK_ALWAYS_EAGER', default=not env.bool('USE_REDIS_CACHE', default=False))
 if not DEBUG:
-    if len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5 or SECRET_KEY.startswith('django-insecure-'):
-        raise ImproperlyConfigured('Production requires a strong SECRET_KEY of at least 50 characters.')
+    try:
+        render_generated_key = (
+            len(SECRET_KEY) == 44
+            and len(base64.b64decode(SECRET_KEY, validate=True)) == 32
+        )
+    except (ValueError, binascii.Error):
+        render_generated_key = False
+    if (
+        (len(SECRET_KEY) < 50 and not render_generated_key)
+        or len(set(SECRET_KEY)) < 5
+        or SECRET_KEY.startswith('django-insecure-')
+    ):
+        raise ImproperlyConfigured(
+            'Production requires a strong SECRET_KEY (at least 50 characters, or a 256-bit base64 key).'
+        )
     if not ALLOWED_HOSTS or '*' in ALLOWED_HOSTS:
         raise ImproperlyConfigured('Production requires explicit ALLOWED_HOSTS.')
     if not env.bool('USE_REDIS_CACHE', default=False) or not env('REDIS_URL', default=''):

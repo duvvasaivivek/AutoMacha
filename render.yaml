@@ -18,8 +18,7 @@ services:
     envVars: &production-env
       - key: PYTHON_VERSION
         value: "3.12.8"
-      - key: SECRET_KEY
-        sync: false # Set the same strong secret on web, worker, and scheduler.
+      - fromGroup: automacha-secrets
       - key: DEBUG
         value: "False"
       - key: ALLOWED_HOSTS
@@ -93,3 +92,9 @@ databases:
     region: singapore
     databaseName: automacha
     user: automacha
+
+envVarGroups:
+  - name: automacha-secrets
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
