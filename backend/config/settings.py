@@ -87,10 +87,18 @@ SECRET_KEY = env('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = env('DEBUG')
 
-ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1'])
-RENDER_EXTERNAL_HOSTNAME = env('RENDER_EXTERNAL_HOSTNAME', default='')
-if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+ALLOWED_HOSTS = [
+    host.strip() for host in env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1'])
+    if host.strip()
+]
+render_hostname = env('RENDER_EXTERNAL_HOSTNAME', default='').strip()
+render_hostname = render_hostname or env('RENDER_BACKEND_HOSTNAME', default='').strip()
+if render_hostname and render_hostname != '*':
+    if not DEBUG:
+        # Replace a stale catch-all with the explicit hostname provided by Render.
+        ALLOWED_HOSTS = [host for host in ALLOWED_HOSTS if host != '*']
+    if render_hostname not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(render_hostname)
 
 
 INSTALLED_APPS = [
@@ -474,6 +482,9 @@ if not DEBUG:
         raise ImproperlyConfigured(
             'Production requires a strong SECRET_KEY (at least 50 characters, or a 256-bit base64 key).'
         )
+    if render_generated_key:
+        # Django's character-count check cannot account for this 256-bit encoding.
+        SILENCED_SYSTEM_CHECKS = ['security.W009']
     if not ALLOWED_HOSTS or '*' in ALLOWED_HOSTS:
         raise ImproperlyConfigured('Production requires explicit ALLOWED_HOSTS.')
     if not env.bool('USE_REDIS_CACHE', default=False) or not env('REDIS_URL', default=''):

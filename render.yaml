@@ -21,7 +21,7 @@ services:
       - fromGroup: automacha-secrets
       - key: DEBUG
         value: "False"
-      - key: ALLOWED_HOSTS
+      - key: RENDER_BACKEND_HOSTNAME
         fromService:
           type: web
           name: automacha-backend

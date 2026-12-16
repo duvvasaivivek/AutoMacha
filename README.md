@@ -95,10 +95,10 @@ linked group, and Render preserves existing variables when a Blueprint changes. 
 redeploy. Do not put the secret value in `render.yaml` or `.env` in
 version control.
 
-The Blueprint also sets `ALLOWED_HOSTS` on all three services from the backend's
-Render hostname. After syncing an existing Blueprint, delete any service-level
-`ALLOWED_HOSTS` values so they do not override the linked value. Add custom domains
-to `ALLOWED_HOSTS` separately if needed.
+The backend uses its Render hostname automatically, and the Blueprint passes that
+hostname to the worker and beat. Set `ALLOWED_HOSTS` to a comma separated list of
+any additional custom backend domains. When Render supplies a hostname, production
+settings discard a leftover `*` and keep the explicitly allowed hosts.
 
 ---
 
