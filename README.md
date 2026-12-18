@@ -8,8 +8,6 @@
 
 ---
 
-## 💡 The Problem
-
 Getting an auto from IIITDM Kurnool campus to the city? You're either overpaying alone, or frantically texting batch groups hoping someone's going your way at the same time. It's chaotic, unreliable, and expensive.
 
 ## ✅ The Solution
